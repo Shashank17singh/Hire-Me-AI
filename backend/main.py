@@ -14,25 +14,22 @@ client = Groq(
     api_key=os.getenv("GROQ_API_KEY")
 )
 
-from contextlib import asynccontextmanager
 import urllib.request
-import ssl
+from contextlib import asynccontextmanager
 
+MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 cached_resume = None
 
 def download_resume():
     gdrive_id = os.getenv("RESUME_GDRIVE_ID", "1W-dn895-Z8SC5uT160ZejL5Ij28CsVZP")
     url = f"https://drive.google.com/uc?export=download&id={gdrive_id}"
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
     print("Downloading latest resume from Google Drive...")
     try:
-        with urllib.request.urlopen(req, context=ctx) as response, open(Path("my_resume.pdf"), 'wb') as out_file:
+        with urllib.request.urlopen(req) as response, open(Path("my_resume.pdf"), 'wb') as out_file:
             out_file.write(response.read())
         print("Download complete.")
-    except Exception as e:
+    except OSError as e:
         print("Failed to download resume:", e)
 
 def refresh_cache():
@@ -114,7 +111,7 @@ say
 
     response = client.chat.completions.create(
 
-        model=model,
+        model=MODEL,
 
         messages=[
 
@@ -183,7 +180,7 @@ def parse_resume(resume_text):
     response_format={
         "type": "json_object"
     }
-    response=client.chat.completions.create(model=model, messages=messages, response_format=response_format)
+    response=client.chat.completions.create(model=MODEL, messages=messages, response_format=response_format)
     raw_output = response.choices[0].message.content
     data = json.loads(raw_output)
     resume = Resume(**data)
@@ -205,8 +202,8 @@ def read_pdf(file_path: Path):
 
     return text
 
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 # Mount the static directory for CSS/JS if needed later
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -222,7 +219,6 @@ def home():
 
 @app.post("/chat")
 def chat(request: ChatRequest):
-    global cached_resume
     if not cached_resume:
         refresh_cache()
     answer=ask_candidate(request.question, cached_resume)
