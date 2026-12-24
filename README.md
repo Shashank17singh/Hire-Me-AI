@@ -7,6 +7,12 @@ A FastAPI backend that parses a PDF resume into structured data and lets recruit
 
 ---
 
+## Verified scope and validation
+
+- **Functional / data scope:** The [backend](backend/main.py) implements three application routes (page, chat, and refresh) for a PDF Resume-grounded candidate chatbot. The corpus varies with the Resume.
+- **Automated validation:** 13 pytest tests passed ([GitHub Actions run, 2026-12-18](https://github.com/Shashank17singh/Hire-Me-AI/actions/runs/50376108361), commit `7aa7a59`). No measured statement or branch coverage percentage was verified.
+- **Measurement limits:** No labelled answer-quality dataset or measured inference latency was found; grounding does not guarantee factual answers.
+
 ## Overview
 
 Hire Me AI turns candidate resumes into an interactive conversational interface for technical recruiters. Instead of manually skimming multi-page documents, hiring teams can ask natural-language questions and receive answers strictly grounded in the candidate's verified skills, experience, and projects.
