@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -114,3 +116,26 @@ def test_chat_returns_429_over_the_limit(monkeypatch: pytest.MonkeyPatch) -> Non
 
     assert first.status_code == 200
     assert second.status_code == 429
+
+
+def test_health_does_not_block_on_background_warmup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from fastapi.testclient import TestClient
+
+    started = threading.Event()
+    release = threading.Event()
+
+    def slow_refresh() -> None:
+        started.set()
+        release.wait(timeout=2.0)
+
+    monkeypatch.setattr(main, "refresh_cache", slow_refresh)
+    try:
+        with TestClient(main.app) as client:
+            assert started.wait(timeout=2.0)
+            response = client.get("/health")
+            assert response.status_code == 200
+            assert response.json() == {"status": "ok"}
+    finally:
+        release.set()

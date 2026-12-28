@@ -163,6 +163,7 @@ Rules:
 
 _cached_resume: Resume | None = None
 _cached_portfolio: str = ""
+_refresh_lock = threading.Lock()
 
 
 def _download_portfolio() -> str:
@@ -183,30 +184,40 @@ def refresh_cache() -> None:
     """Re-download the portfolio and re-parse the resume."""
     global _cached_resume, _cached_portfolio
 
-    try:
-        _cached_portfolio = _download_portfolio()
-    except Exception:
-        logger.exception("Failed to download portfolio")
-
-    if RESUME_PATH.exists():
+    with _refresh_lock:
         try:
-            text = read_pdf(RESUME_PATH)
-            _cached_resume = parse_resume(text)
-            logger.info("Resume parsed (%d chars).", len(text))
+            _cached_portfolio = _download_portfolio()
         except Exception:
-            logger.exception("Failed to parse resume")
+            logger.exception("Failed to download portfolio")
+
+        if RESUME_PATH.exists():
+            try:
+                text = read_pdf(RESUME_PATH)
+                _cached_resume = parse_resume(text)
+                logger.info("Resume parsed (%d chars).", len(text))
+            except Exception:
+                logger.exception("Failed to parse resume")
+                _cached_resume = None
+        else:
+            logger.warning("Resume file not found at %s", RESUME_PATH)
             _cached_resume = None
-    else:
-        logger.warning("Resume file not found at %s", RESUME_PATH)
-        _cached_resume = None
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
+def _warm_cache_in_background() -> None:
+    """Populate the initial cache without delaying HTTP readiness on cold start."""
     try:
         refresh_cache()
     except Exception:
         logger.exception("Error during startup cache refresh")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    threading.Thread(
+        target=_warm_cache_in_background,
+        name="hire-me-ai-warmup",
+        daemon=True,
+    ).start()
     yield
 
 
@@ -261,6 +272,12 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
+@app.get("/health")
+def health() -> dict[str, str]:
+    """Lightweight liveness check that stays independent of cache warmup."""
+    return {"status": "ok"}
+
+
 @app.get("/")
 def home():
     """Serve the interactive chat UI."""
@@ -271,6 +288,10 @@ def home():
 def chat(request: ChatRequest):
     """Ask a question about the candidate."""
     global _cached_resume  # noqa: PLW0602
+    if not _cached_resume and _refresh_lock.locked():
+        # Wait for in-flight background warmup before deciding whether to retry.
+        with _refresh_lock:
+            pass
     if not _cached_resume:
         refresh_cache()
     if not _cached_resume:
