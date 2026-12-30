@@ -1,6 +1,19 @@
-# Hire Me AI
+<div align="center">
 
-A FastAPI backend that parses a PDF resume into structured data and lets recruiters chat with an AI that represents the candidate, grounded strictly in the parsed resume.
+# Hire Me AI - Resume-Grounded Candidate Chat
+
+**A FastAPI backend that parses a PDF resume into structured data and lets recruiters chat with an AI strictly grounded in the resume**
+
+![FastAPI](https://img.shields.io/badge/FastAPI-Backend%20API-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Groq](https://img.shields.io/badge/Groq-LLM%20Engine-F55036?style=for-the-badge&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-Strict%20Schema-E92063?style=for-the-badge&logo=pydantic&logoColor=white)
+![Render](https://img.shields.io/badge/Render-Cloud%20UI-46E3B7?style=for-the-badge&logo=render&logoColor=white)
+
+</div>
+
+---
+
+![Hire Me AI System Architecture](Hire-Me-AI.jpg)
 
 > **Live Deployments:**
 > * **Interactive API & Chat UI:** [hiremeai-dn64.onrender.com](https://hiremeai-dn64.onrender.com/)
