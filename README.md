@@ -4,10 +4,11 @@
 
 **A FastAPI backend that parses a PDF resume into structured data and lets recruiters chat with an AI strictly grounded in the resume**
 
-![FastAPI](https://img.shields.io/badge/FastAPI-Backend%20API-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![Groq](https://img.shields.io/badge/Groq-LLM%20Engine-F55036?style=for-the-badge&logoColor=white)
-![Pydantic](https://img.shields.io/badge/Pydantic-Strict%20Schema-E92063?style=for-the-badge&logo=pydantic&logoColor=white)
-![Render](https://img.shields.io/badge/Render-Cloud%20UI-46E3B7?style=for-the-badge&logo=render&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-E92063?style=for-the-badge&logo=pydantic&logoColor=white)
+![Render](https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)
+![Groq](https://img.shields.io/badge/Groq-F55036?style=for-the-badge&logoColor=white)
 
 </div>
 
