@@ -2,10 +2,10 @@ name: Render Active
 
 on:
   schedule:
-    # Every 10 minutes from 08:30 to 18:30 IST, about 310 hours a month.
-    # Render's free services share 750 hours a month and all stop if they run out,
-    # so this deliberately does not run around the clock.
-    - cron: '5/10 3-12 * * *'
+    # Monday to Friday, 09:00–18:00 IST. GitHub cron uses UTC.
+    - cron: '30,40,50 3 * * 1-5'
+    - cron: '*/10 4-11 * * 1-5'
+    - cron: '0,10,20 12 * * 1-5'
   workflow_dispatch:
 
 permissions:
@@ -24,12 +24,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Delayed scheduled runs should not wake the service after hours.
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            read -r weekday hour <<< "$(TZ=Asia/Kolkata date '+%u %H')"
+            if (( weekday > 5 || 10#$hour < 9 || 10#$hour >= 18 )); then
+              echo "Outside weekday hours in India. Skipping wake request."
+              exit 0
+            fi
+          fi
           # curl honors Retry-After for 429 and 503, otherwise using exponential backoff.
           curl --fail --silent --show-error --retry 8 --retry-connrefused \
             --retry-max-time 480 --connect-timeout 15 --max-time 60 \
             --output "$RUNNER_TEMP/health.json" https://hiremeai-dn64.onrender.com/health
           jq -e '.status == "ok"' "$RUNNER_TEMP/health.json" >/dev/null
-          echo "Hire-Me-AI health check passed."
+          echo "Render health check passed."
 
       # GitHub disables scheduled workflows after 60 days without repository activity.
       - name: Keep this schedule enabled
