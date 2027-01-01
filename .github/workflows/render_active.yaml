@@ -11,29 +11,25 @@ on:
 permissions:
   actions: write
 
+concurrency:
+  group: render-active
+  cancel-in-progress: false
+
 jobs:
   keep-active:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Keep the service awake
         shell: bash
         run: |
-          set -u
-          url="https://hiremeai-dn64.onrender.com/"
-          last_status="000"
-          for attempt in $(seq 1 8); do
-            last_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --connect-timeout 15 --max-time 30 "$url" || true)"
-            if [[ "$last_status" == "200" ]]; then
-              echo "Hire-Me-AI responded HTTP 200 on attempt $attempt."
-              exit 0
-            fi
-            echo "Attempt $attempt returned HTTP $last_status; waiting 20s..."
-            if [ "$attempt" -lt 8 ]; then
-              sleep 20
-            fi
-          done
-          echo "::error::Hire-Me-AI did not recover within 8 checks (last HTTP status: $last_status)."
-          exit 1
+          set -euo pipefail
+          # curl honors Retry-After for 429 and 503, otherwise using exponential backoff.
+          curl --fail --silent --show-error --retry 8 --retry-connrefused \
+            --retry-max-time 480 --connect-timeout 15 --max-time 60 \
+            --output "$RUNNER_TEMP/health.json" https://hiremeai-dn64.onrender.com/health
+          jq -e '.status == "ok"' "$RUNNER_TEMP/health.json" >/dev/null
+          echo "Hire-Me-AI health check passed."
 
       # GitHub disables scheduled workflows after 60 days without repository activity.
       - name: Keep this schedule enabled
